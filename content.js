@@ -26,6 +26,79 @@ const HIGHLIGHT_STYLE = `
 `;
 
 // ============================================
+// UI / Interaction Helpers
+// ============================================
+
+function wait(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+function synthClick(el) {
+  if (!el) return;
+  ['pointerdown','mousedown','pointerup','mouseup','click'].forEach(type => {
+    try {
+      el.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, view: window }));
+    } catch (e) {}
+  });
+}
+
+/**
+ * Find menu element after opening. Returns first matching menu or null.
+ */
+function findMenu(menuSelector) {
+  const defaultMenu = "ul[role='listbox'], ul.MuiList-root, div[role='menu']";
+  return document.querySelector(menuSelector || defaultMenu);
+}
+
+/**
+ * Click a menu item by data-value or text
+ */
+function clickMenuItem(menu, { by = 'data-value', value }) {
+  if (!menu) return false;
+  const itemSelector = "li[role='option'], .MuiMenuItem-root";
+  const items = Array.from(menu.querySelectorAll(itemSelector));
+  const match = items.find(it => {
+    if (by === 'data-value') {
+      const dv = it.getAttribute('data-value');
+      if (dv === value) return true;
+      if (dv && dv.toLowerCase() === String(value).toLowerCase()) return true;
+    }
+    const txt = it.textContent && it.textContent.trim();
+    if (by === 'text' && txt && (txt === value || txt.toLowerCase() === String(value).toLowerCase())) return true;
+    return false;
+  });
+
+  if (!match) return false;
+  synthClick(match);
+  match.setAttribute && match.setAttribute('aria-selected', 'true');
+  return true;
+}
+
+/**
+ * Open trigger and select menu item
+ */
+async function openTriggerAndSelect({ triggerSelector, triggerIndex = 0, menuSelector, selectBy = 'data-value', value, timeout = 800 }) {
+  const triggers = Array.from(document.querySelectorAll(triggerSelector || 'button, [role="button"], .MuiSelect-root, .select-trigger'));
+  const trigger = triggers[triggerIndex];
+  if (!trigger) return false;
+
+  synthClick(trigger);
+  await wait(100);
+
+  const start = Date.now();
+  let menu = null;
+  while (Date.now() - start < timeout) {
+    menu = findMenu(menuSelector);
+    if (menu) break;
+    await wait(50);
+  }
+
+  if (!menu) return false;
+  const ok = clickMenuItem(menu, { by: selectBy === 'text' ? 'text' : 'data-value', value });
+  return ok;
+}
+
+// ============================================
 // FIELD DETECTION & MATCHING
 // ============================================
 
@@ -67,6 +140,7 @@ function findAllFormFields() {
       }
     });
   });
+  console.log({fields});
 
   return fields;
 }
@@ -393,6 +467,42 @@ async function fillField(fieldInfo, typingDelay = 0, config = {}) {
       await new Promise(resolve => setTimeout(resolve, 300));
     }
 
+    // If value is an action object, handle UI actions (e.g., select_from_menu)
+    if (value && typeof value === 'object' && value.action === 'select_from_menu') {
+      const triggerSelector = value.triggerSelector || null;
+      const triggerIndex = value.triggerIndex || 0;
+      const menuSelector = value.menuSelector || null;
+      const selectBy = value.selectBy || 'data-value';
+      const selectValue = value.value;
+
+      // If element is itself the trigger, use it
+      if (element && (element.matches && element.matches(triggerSelector))) {
+        const ok = await openTriggerAndSelect({ triggerSelector, triggerIndex, menuSelector, selectBy, value: selectValue });
+        return ok;
+      }
+
+      // Try using provided trigger selector
+      if (triggerSelector) {
+        const ok = await openTriggerAndSelect({ triggerSelector, triggerIndex, menuSelector, selectBy, value: selectValue });
+        return ok;
+      }
+
+      // Fallback: try to find a nearby trigger from element's ancestors
+      try {
+        const nearby = element && element.closest && (element.closest('label, .MuiSelect-root, [role="button"]') || element.parentElement);
+        if (nearby) {
+          const trigger = nearby.querySelector(triggerSelector || 'button, [role="button"], .MuiSelect-root, .select-trigger') || nearby;
+          if (trigger) {
+            const ok = await openTriggerAndSelect({ triggerSelector: null, triggerIndex: 0, menuSelector, selectBy, value: selectValue });
+            return ok;
+          }
+        }
+      } catch (e) {}
+
+      // Unable to perform ui action
+      return false;
+    }
+
     // Fill based on field type
     if (element.tagName === 'SELECT') {
       fillSelect(element, value);
@@ -511,6 +621,7 @@ function sendProgressUpdate() {
  */
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   if (request.action === 'start_fill') {
+    // handleStartFill may be async
     handleStartFill(request, sendResponse);
   } else if (request.action === 'pause_fill') {
     handlePauseFill(sendResponse);
@@ -528,8 +639,33 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
 /**
  * Handle start fill command
  */
-function handleStartFill(request, sendResponse) {
+async function handleStartFill(request, sendResponse) {
+    console.log({request});
   try {
+    // If sequenceActions provided, execute them before other fills
+    if (Array.isArray(request.sequenceActions) && request.sequenceActions.length > 0) {
+      for (const step of request.sequenceActions) {
+        if (!step || !step.action) continue;
+        if (step.action === 'click' && step.selector) {
+          const elems = Array.from(document.querySelectorAll(step.selector));
+          const el = elems[step.index || 0];
+          if (el) synthClick(el);
+        } else if (step.action === 'wait') {
+          await wait(step.ms || 200);
+        } else if (step.action === 'click_menu_item') {
+          // either menuSelector provided, or try to find menu after a prior trigger
+          const menu = findMenu(step.menuSelector);
+          if (!clickMenuItem(menu, { by: step.by || 'data-value', value: step.value })) {
+            // fallback: try opening closest trigger then selecting
+            if (step.triggerSelector) {
+              await openTriggerAndSelect({ triggerSelector: step.triggerSelector, triggerIndex: step.index || 0, menuSelector: step.menuSelector, selectBy: step.by || 'data-value', value: step.value });
+            }
+          }
+        }
+        // small pause between steps
+        await wait(80);
+      }
+    }
     // Support both key/value data and array-mode sequential filling
     FILL_STATE.data = request.data || {};
     FILL_STATE.config = request.config || {};
@@ -582,6 +718,8 @@ function handleStartFill(request, sendResponse) {
       sendResponse({ success: true, fieldsFound: seqFields.length });
       return;
     }
+
+    // If data contains action-objects (select_from_menu), we handle them during fill
 
     // Default: key/value mapping
     const fieldMap = buildFieldMap(allFields, FILL_STATE.data);
