@@ -1,0 +1,60 @@
+{
+  "personalInfo": {
+    "01___title": "hellooooo ooo oooo oooo ",
+    "02frstname": "hwoeh209  ojojo 000 00000 --dl ----",
+    "middleInitial": "",
+    "lastName": "",
+    "fullName": "",
+    "sex": "",
+    "dateOfBirth": {
+      "month": "",
+      "day": "",
+      "year": ""
+    },
+    "age": null,
+    "birthPlace": "",
+    "socialSecurityNumber": "",
+    "driverLicenseNumber": ""
+  },
+  "contactInfo": {
+    "company": "",
+    "position": "",
+    "address": {
+      "addressLine1": "",
+      "addressLine2": "",
+      "city": "",
+      "stateOrProvince": "",
+      "country": "",
+      "zip": ""
+    },
+    "homePhone": "",
+    "workTelephone": "",
+    "fax": "",
+    "cellPhone": "",
+    "email": "",
+    "website": ""
+  },
+  "accountInfo": {
+    "userId": "",
+    "password": ""
+  },
+  "paymentInfo": {
+    "creditCardType": "",
+    "creditCardNumber": "",
+    "cardVerificationCode": "",
+    "cardExpirationDate": {
+      "month": "",
+      "year": ""
+    },
+    "cardUserName": "",
+    "cardIssuingBank": "",
+    "cardCustomerServicePhone": ""
+  },
+  "financialInfo": {
+    "income": null
+  },
+  "additionalInfo": {
+    "customMessage": "",
+    "comments": ""
+  }
+}

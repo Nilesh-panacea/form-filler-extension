@@ -1,0 +1,55 @@
+{
+  "personalInfo": {
+    "firstName": "John",
+    "lastName": "Doe",
+    "email": "john.doe@example.com",
+    "middleName": "Robert",
+    "dateOfBirth": "1990-05-15",
+    "phoneNumber": "(555) 123-4567",
+    "mobileNumber": "+1-555-987-6543"
+  },
+  "address": {
+    "street": "123 Main Street",
+    "apartment": "Suite 400",
+    "city": "New York",
+    "state": "NY",
+    "zipCode": "10001",
+    "country": "United States"
+  },
+  "workInfo": {
+    "company": "Acme Corporation",
+    "jobTitle": "Senior Software Engineer",
+    "industry": "Technology",
+    "startDate": "2015-01-20",
+    "employeeId": "EMP123456",
+    "department": "Engineering"
+  },
+  "credentials": {
+    "username": "john.doe",
+    "password": "SecurePass2024!",
+    "alternateEmail": "j.doe@personal.com"
+  },
+  "preferences": {
+    "newsletter": true,
+    "notifications": true,
+    "smsAlerts": false,
+    "language": "English",
+    "timezone": "Eastern Time"
+  },
+  "emergencyContact": {
+    "name": "Jane Doe",
+    "relationship": "Spouse",
+    "phoneNumber": "(555) 456-7890",
+    "email": "jane.doe@example.com"
+  },
+  "taxInfo": {
+    "ssn": "123-45-6789",
+    "financialStatus": "Full-time Employee",
+    "taxFilingStatus": "Married Filing Jointly"
+  },
+  "agreeTermsAndConditions": true,
+  "agreePrivacyPolicy": true,
+  "commentBox": "This is a demo prefilled comment demonstrating form autofill capabilities. It can handle textarea fields with multiple lines and special characters!",
+  "favoriteColor": "Blue",
+  "experienceLevel": "intermediate"
+}

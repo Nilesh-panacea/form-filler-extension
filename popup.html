@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Demo Autofill Controller</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      width: 420px;
+      min-height: 500px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: #333;
+    }
+
+    .container {
+      padding: 20px;
+      height: 100%;
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 20px;
+      color: white;
+    }
+
+    .header h1 {
+      font-size: 18px;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .status-badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+      margin-top: 8px;
+    }
+
+    .status-badge.idle {
+      background-color: #e0e0e0;
+      color: #666;
+    }
+
+    .status-badge.running {
+      background-color: #4caf50;
+      color: white;
+      animation: pulse 1.5s infinite;
+    }
+
+    .status-badge.paused {
+      background-color: #ff9800;
+      color: white;
+    }
+
+    .status-badge.completed {
+      background-color: #2196f3;
+      color: white;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.7; }
+    }
+
+    .progress-container {
+      background: white;
+      padding: 15px;
+      border-radius: 8px;
+      margin-bottom: 15px;
+    }
+
+    .progress-text {
+      font-size: 13px;
+      color: #666;
+      margin-bottom: 8px;
+      text-align: center;
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 6px;
+      background-color: #e0e0e0;
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #667eea, #764ba2);
+      width: 0%;
+      transition: width 0.3s ease;
+    }
+
+    .file-input-container {
+      background: white;
+      padding: 15px;
+      border-radius: 8px;
+      margin-bottom: 15px;
+      text-align: center;
+    }
+
+    .file-info {
+      font-size: 12px;
+      color: #666;
+      margin-bottom: 10px;
+      min-height: 20px;
+    }
+
+    .file-info.loaded {
+      color: #4caf50;
+      font-weight: 500;
+    }
+
+    input[type="file"] {
+      display: none;
+    }
+
+    .file-upload-btn {
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      color: white;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+      width: 100%;
+      transition: opacity 0.3s;
+    }
+
+    .file-upload-btn:hover {
+      opacity: 0.9;
+    }
+
+    .file-upload-btn:active {
+      transform: scale(0.98);
+    }
+
+    .controls-section {
+      background: white;
+      padding: 15px;
+      border-radius: 8px;
+      margin-bottom: 15px;
+    }
+
+    .section-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: #667eea;
+      margin-bottom: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .button-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .button-group.full {
+      grid-template-columns: 1fr;
+    }
+
+    .btn {
+      padding: 10px 12px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+      transition: all 0.3s;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      color: white;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      opacity: 0.9;
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+      background: #f0f0f0;
+      color: #333;
+      border: 1px solid #ddd;
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: #e8e8e8;
+    }
+
+    .btn-danger {
+      background: #ff5252;
+      color: white;
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      opacity: 0.9;
+    }
+
+    .speed-control {
+      margin-bottom: 12px;
+    }
+
+    .speed-label {
+      font-size: 12px;
+      color: #666;
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    .speed-buttons {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .speed-btn {
+      padding: 6px;
+      border: 2px solid #ddd;
+      background: white;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 11px;
+      font-weight: 600;
+      transition: all 0.2s;
+    }
+
+    .speed-btn.active {
+      border-color: #667eea;
+      background: #667eea;
+      color: white;
+    }
+
+    .speed-btn:hover {
+      border-color: #667eea;
+    }
+
+    .options-group {
+      background: #f8f9fa;
+      padding: 10px;
+      border-radius: 6px;
+      margin-bottom: 12px;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 12px;
+    }
+
+    .checkbox-row:last-child {
+      margin-bottom: 0;
+    }
+
+    .checkbox-row input[type="checkbox"] {
+      margin-right: 8px;
+      cursor: pointer;
+      accent-color: #667eea;
+    }
+
+    .checkbox-row label {
+      cursor: pointer;
+      flex: 1;
+    }
+
+    .section-selector {
+      margin-bottom: 12px;
+    }
+
+    .section-selector-label {
+      font-size: 12px;
+      color: #666;
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    select {
+      width: 100%;
+      padding: 8px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      font-size: 12px;
+      font-family: inherit;
+      background-color: white;
+      cursor: pointer;
+    }
+
+    select:focus {
+      outline: none;
+      border-color: #667eea;
+      box-shadow: 0 0 0 2px rgba(102, 126, 234, 0.1);
+    }
+
+    .message {
+      background: white;
+      padding: 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      margin-bottom: 15px;
+      border-left: 4px solid #667eea;
+      color: #333;
+    }
+
+    .message.error {
+      border-left-color: #ff5252;
+      background: #ffebee;
+      color: #c62828;
+    }
+
+    .message.success {
+      border-left-color: #4caf50;
+      background: #e8f5e9;
+      color: #2e7d32;
+    }
+
+    .divider {
+      height: 1px;
+      background: #e0e0e0;
+      margin: 12px 0;
+    }
+
+    .footer {
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.7);
+      text-align: center;
+      margin-top: 15px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>🚀 Demo Autofill</h1>
+      <div class="status-badge idle" id="statusBadge">Idle</div>
+    </div>
+
+    <div id="messageContainer"></div>
+
+    <div class="progress-container">
+      <div class="progress-text" id="progressText">No data loaded</div>
+      <div class="progress-bar">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+    </div>
+
+    <div class="file-input-container">
+      <input type="file" id="jsonFileInput" accept=".json">
+      <div class="file-info" id="fileInfo">Select JSON file to load</div>
+      <button class="file-upload-btn" id="uploadBtn">📁 Choose JSON File</button>
+    </div>
+
+    <div class="controls-section">
+      <div class="section-title">Fill Speed</div>
+      <div class="speed-control">
+        <div class="speed-buttons">
+          <button class="speed-btn active" data-speed="instant">Instant</button>
+          <button class="speed-btn" data-speed="medium">Medium</button>
+          <button class="speed-btn" data-speed="slow">Slow</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="controls-section">
+      <div class="section-title">Section Selection</div>
+      <div class="section-selector">
+        <label class="section-selector-label" for="sectionSelect">Fill entire form or specific section:</label>
+        <select id="sectionSelect">
+          <option value="">-- Entire Form --</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="controls-section">
+      <div class="section-title">Options</div>
+      <div class="options-group">
+        <div class="checkbox-row">
+          <input type="checkbox" id="simulateTyping" checked>
+          <label for="simulateTyping">Simulate typing</label>
+        </div>
+        <div class="checkbox-row">
+          <input type="checkbox" id="skipFilled" checked>
+          <label for="skipFilled">Skip already-filled fields</label>
+        </div>
+        <div class="checkbox-row">
+          <input type="checkbox" id="highlightFields" checked>
+          <label for="highlightFields">Highlight while filling</label>
+        </div>
+        <div class="checkbox-row">
+          <input type="checkbox" id="autoScroll" checked>
+          <label for="autoScroll">Auto-scroll to field</label>
+        </div>
+      </div>
+    </div>
+
+    <div class="controls-section">
+      <div class="section-title">Actions</div>
+      <div class="button-group">
+        <button class="btn btn-primary" id="startBtn">▶ Start</button>
+        <button class="btn btn-secondary" id="pauseBtn" disabled>⏸ Pause</button>
+      </div>
+      <div class="button-group full">
+        <button class="btn btn-secondary" id="resumeBtn" disabled>▶ Resume</button>
+      </div>
+      <div class="button-group">
+        <button class="btn btn-secondary" id="resetBtn" disabled>↻ Reset</button>
+        <button class="btn btn-danger" id="clearBtn" disabled>✕ Clear All</button>
+      </div>
+    </div>
+
+    <div class="footer">
+      Demo Autofill Controller v1.0.0
+    </div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
